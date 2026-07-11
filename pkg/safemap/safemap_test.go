@@ -91,3 +91,43 @@ func TestMap_KeysEmpty(t *testing.T) {
 		t.Fatalf("expected 0 keys, got %d", len(keys))
 	}
 }
+
+func TestMap_Range(t *testing.T) {
+	m := New[string, int]()
+	m.Set("a", 1)
+	m.Set("b", 2)
+	sum := 0
+	m.Range(func(_ string, v int) bool {
+		sum += v
+		return true
+	})
+	if sum != 3 {
+		t.Fatalf("expected sum 3, got %d", sum)
+	}
+}
+
+func TestMap_RangeEarlyExit(t *testing.T) {
+	m := New[string, int]()
+	m.Set("a", 1)
+	m.Set("b", 2)
+	count := 0
+	m.Range(func(_ string, _ int) bool {
+		count++
+		return false // 首次即退出
+	})
+	if count != 1 {
+		t.Fatalf("expected count 1, got %d", count)
+	}
+}
+
+func TestMap_GetOrSet(t *testing.T) {
+	m := New[string, int]()
+	v, existed := m.GetOrSet("x", 42)
+	if existed || v != 42 {
+		t.Fatalf("expected (42, false), got (%d, %v)", v, existed)
+	}
+	v, existed = m.GetOrSet("x", 99)
+	if !existed || v != 42 {
+		t.Fatalf("expected (42, true), got (%d, %v)", v, existed)
+	}
+}
