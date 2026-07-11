@@ -18,6 +18,9 @@ type Limiter struct {
 // New 创建一个新的令牌桶限流器。
 // rate 为每秒生成的令牌数，burst 为桶的最大容量。
 func New(rate float64, burst int) *Limiter {
+	if rate <= 0 {
+		rate = 1
+	}
 	if burst < 1 {
 		burst = 1
 	}
