@@ -58,3 +58,25 @@ func backoff(cfg Config, attempt int) time.Duration {
 	}
 	return d
 }
+
+// Option 是 DoWithOptions 的可选配置项。
+type Option func(*Config)
+
+// WithMaxAttempts 设置最大重试次数。
+func WithMaxAttempts(n int) Option {
+	return func(c *Config) { c.MaxAttempts = n }
+}
+
+// WithBaseDelay 设置初始等待时间。
+func WithBaseDelay(d time.Duration) Option {
+	return func(c *Config) { c.BaseDelay = d }
+}
+
+// DoWithOptions 使用函数式选项模式配置重试策略。
+func DoWithOptions(ctx context.Context, fn func() error, opts ...Option) error {
+	cfg := Config{MaxAttempts: 3, BaseDelay: 100 * time.Millisecond}
+	for _, o := range opts {
+		o(&cfg)
+	}
+	return Do(ctx, cfg, fn)
+}
