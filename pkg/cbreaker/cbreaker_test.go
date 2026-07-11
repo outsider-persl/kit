@@ -10,7 +10,6 @@ func TestBreaker_ClosedToOpen(t *testing.T) {
 	if b.State() != StateClosed {
 		t.Fatal("expected StateClosed initially")
 	}
-	// 连续 3 次失败应打开熔断
 	b.Failure()
 	b.Failure()
 	if !b.Allow() {
@@ -31,7 +30,6 @@ func TestBreaker_HalfOpenRecovery(t *testing.T) {
 	if b.State() != StateOpen {
 		t.Fatal("expected StateOpen")
 	}
-	// 等待冷却
 	time.Sleep(60 * time.Millisecond)
 	if !b.Allow() {
 		t.Fatal("expected Allow() true in half-open")
@@ -39,10 +37,25 @@ func TestBreaker_HalfOpenRecovery(t *testing.T) {
 	if b.State() != StateHalfOpen {
 		t.Fatal("expected StateHalfOpen after timeout")
 	}
-	// 成功调用 Success 应恢复到 Closed
+	// 半开状态需要连续 successThreshold 次成功
+	b.Success()
+	if b.State() != StateHalfOpen {
+		t.Fatal("expected still HalfOpen after first success")
+	}
 	b.Success()
 	if b.State() != StateClosed {
-		t.Fatal("expected StateClosed after Success")
+		t.Fatal("expected StateClosed after successThreshold successes")
+	}
+}
+
+func TestBreaker_HalfOpenFailure(t *testing.T) {
+	b := New(1, 30*time.Millisecond)
+	b.Failure()
+	time.Sleep(40 * time.Millisecond)
+	b.Allow() // 进入半开
+	b.Failure() // 半开状态下失败 → 重新打开
+	if b.State() != StateOpen {
+		t.Fatal("expected back to StateOpen after half-open failure")
 	}
 }
 
